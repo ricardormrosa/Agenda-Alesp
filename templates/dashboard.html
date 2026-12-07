@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alesp | Painel Geral de Ocupação</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 3px solid #0d6efd;
+        }
+        .table-matrix th, .table-matrix td {
+            text-align: center;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+        /* Força a quebra de linha nos títulos dos espaços para caberem todos na tela */
+        .table-matrix th.col-espaco {
+            word-break: break-word;
+            white-space: normal;
+            min-width: 130px;
+            max-width: 160px;
+        }
+        /* Célula do horário fica sempre em uma linha só */
+        .col-horario {
+            white-space: nowrap;
+            width: 110px;
+        }
+        .badge-livre { background-color: #d1e7dd; color: #0f5132; font-size: 0.75rem; }
+        .badge-prereservado { background-color: #fff3cd; color: #664d03; font-size: 0.75rem; }
+        .badge-reservado { background-color: #f8d7da; color: #842029; font-size: 0.75rem; }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg institutional-header shadow-sm py-2">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold d-flex align-items-center" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='brasao.png') }}" alt="Brasão Alesp" height="45" class="me-3" onerror="this.style.display='none'">
+                <span class="fs-4">ALESP | Agenda de Espaços</span>
+            </a>
+            <div class="d-flex align-items-center">
+    <span class="me-3 text-secondary">Utilizador: <strong>{{ current_user.username }}</strong></span>
+    
+    {% if current_user.role not in ['admin_sgp', 'admin_comissoes', 'admin_pres', 'admin_decom', 'admin_deco', 'admin_setor', 'admin'] and alertas_parlamentar %}
+    <span class="badge bg-info text-dark me-3" title="Há novos comentários ou arquivos da administração">
+        ⚠️: 
+        {% for b in alertas_parlamentar %}
+            <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="text-dark fw-bold text-decoration-underline">#{{ b.id }}</a>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+    </span>
+{% endif %}
+
+<!-- Botão visível para TODOS os usuários (Parlamentares e Administradores) -->
+<a href="{{ url_for('minhas_solicitacoes') }}" class="btn btn-outline-primary btn-sm me-2">
+    Minhas Solicitações
+</a>
+
+{% if current_user.role in ['admin_sgp', 'admin_comissoes', 'admin_pres', 'admin_decom', 'admin_deco', 'admin_setor', 'admin'] %}
+        <a href="{{ url_for('admin_painel') }}" class="btn btn-warning btn-sm me-2 fw-bold">Gerenciar Reservas</a>
+    {% endif %}
+        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Sair</a>
+</div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 mt-4">
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-info alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Filtros e Nova Solicitação -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body bg-white rounded">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <form method="GET" action="{{ url_for('dashboard') }}" class="row g-2 align-items-center">
+                            <div class="col-md-5">
+                                <label for="data" class="form-label fw-semibold small mb-1">Filtrar por Data:</label>
+                                <input type="date" id="data" name="data" class="form-control form-control-sm" value="{{ data_selecionada }}">
+                            </div>
+                            <div class="col-md-5">
+                                <label for="space_id" class="form-label fw-semibold small mb-1">Filtrar por Espaço:</label>
+                                <select id="space_id" name="space_id" class="form-select form-select-sm">
+                                    <option value="todos">Todos os Espaços</option>
+                                    {% for s in spaces %}
+                                        <option value="{{ s.id }}" {% if space_filtro == s.id %}selected{% endif %}>{{ s.nome }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold mt-4">Filtrar</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="col-md-4 text-end mt-3 mt-md-0">
+                        <a href="{{ url_for('solicitar_reserva', data=data_selecionada) }}" class="btn btn-success fw-bold px-4 py-2">
+                            + Nova Solicitação de Reserva
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Matriz de Ocupação -->
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">Matriz de Ocupação dos Espaços — Data: {{ data_formatada_br }}</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle {% if space_filtro != 'todos' %}w-auto{% endif %}">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="col-horario">Horário</th>
+                                {% for space in spaces_exibicao %}
+    <th class="text-center" {% if space_filtro != 'todos' %}style="width: 7cm; min-width: 7cm; max-width: 7cm;"{% endif %}>
+        {{ space.nome }}
+    </th>    
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for slot in horarios_grade %}
+                            <tr>
+                                <td class="fw-bold bg-light col-horario">{{ slot.horario }}</td>
+                                {% for space in spaces_exibicao %}
+    {% set info = slot.status_espacos[space.id] %}
+    <td class="text-center">
+        {% if info.status == 'Livre' %}
+            <span class="badge badge-livre px-2 py-1">Livre</span>
+        {% elif info.status == 'Pré-reservado' or info.status == 'Solicitação de Cancelamento' %}
+            <a href="{{ url_for('detalhes_reserva', booking_id=info.booking_id) }}" class="badge badge-prereservado text-decoration-none px-2 py-1" title="Pré-reservado: {{ info.detalhe }}">
+                ⚠️ Pré-reservado
+            </a>
+        {% elif info.status == 'Reservado' %}
+            <a href="{{ url_for('detalhes_reserva', booking_id=info.booking_id) }}" class="badge badge-reservado text-decoration-none px-2 py-1" title="Reservado: {{ info.detalhe }}">
+                ✅ Reservado
+            </a>
+        {% endif %}
+        
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

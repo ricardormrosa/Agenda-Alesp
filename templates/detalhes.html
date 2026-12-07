@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alesp | Detalhes da Solicitação #{{ booking.id }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 3px solid #0d6efd;
+        }
+        .text-justify {
+            text-align: justify;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white !important;
+            }
+            .card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <!-- Navbar oculta na hora de imprimir o PDF -->
+    <nav class="navbar navbar-expand-lg institutional-header shadow-sm py-2 no-print">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold d-flex align-items-center" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='brasao.png') }}" alt="Brasão Alesp" height="45" class="me-3" onerror="this.style.display='none'">
+                <span class="fs-4">ALESP | Detalhes da Solicitação</span>
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="me-3 text-secondary">Utilizador: <strong>{{ current_user.username }}</strong></span>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">Voltar ao Painel</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-9">
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0 fs-5">Detalhes da Reserva #{{ booking.id }}</h4>
+                        <div>
+                            {% if booking.status == 'Pré-reservado' %}
+                                <span class="badge bg-warning text-dark px-3 py-2">Pré-reservado</span>
+                            {% elif booking.status == 'Reservado' %}
+                                <span class="badge bg-success px-3 py-2">Reservado</span>
+                            {% elif booking.status == 'Solicitação de Cancelamento' %}
+                                <span class="badge bg-info text-dark px-3 py-2">Aguardando Cancelamento</span>
+                            {% else %}
+                                <span class="badge bg-danger px-3 py-2">Cancelado</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        
+                        <!-- 1. Informações Básicas -->
+                        <h5 class="text-primary border-bottom pb-2 mb-3">1. Informações Básicas</h5>
+                        <ul class="list-group list-group-flush mb-4">
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Espaço:</span>
+                                <span>{{ booking.space.nome }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Nome do Evento:</span>
+                                <span>{{ booking.nome_evento }}</span>
+                            </li>
+			    <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Nº de Participantes Previstos:</span>
+                                <span>{{ booking.num_participantes if booking.num_participantes else 'Não informado' }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Data:</span>
+                                <span>{{ booking.data }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Horário:</span>
+                                <span>{{ booking.hora_inicio }} às {{ booking.hora_fim }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Tempo de Montagem:</span>
+                                <span>
+                                    {% if booking.tempo_montagem and booking.tempo_montagem > 0 %}
+                                        {{ booking.tempo_montagem }} minutos antes
+                                    {% else %}
+                                        Nenhum (Início no horário)
+                                    {% endif %}
+                                </span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span class="fw-semibold">Responsável / Solicitante:</span>
+                                <span>{{ booking.responsavel }}</span>
+                            </li>
+                        </ul>
+
+
+                        <!-- 2. Serviços Auxiliares -->
+                        <h5 class="text-primary border-bottom pb-2 mb-3">2. Serviços Auxiliares Solicitados</h5>
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <ul class="list-unstyled text-secondary">
+                                    <li>{% if booking.serv_hinos %}✅{% else %}❌{% endif %} Execução de Hinos</li>
+                                    <li>{% if booking.serv_imprensa %}✅{% else %}❌{% endif %} Cobertura de Imprensa</li>
+                                    <li>{% if booking.serv_fotografia %}✅{% else %}❌{% endif %} Fotografia Oficial</li>
+                                    <li>{% if booking.serv_audio %}✅{% else %}❌{% endif %} Gravação de Áudio</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <ul class="list-unstyled text-secondary">
+                                    <li>{% if booking.serv_som %}✅{% else %}❌{% endif %} Serviço de Som/Mesa</li>
+                                    <li>{% if booking.serv_rede_alesp %}✅{% else %}❌{% endif %} Transmissão Rede Alesp</li>
+                                    <li>{% if booking.serv_transcricao %}✅{% else %}❌{% endif %} Transcrição de Evento</li>
+                                    <li>{% if booking.serv_cafe %}✅{% else %}❌{% endif %} Serviço de Água e Café</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- 3. Observações, Histórico e Documentos -->
+<h5 class="text-primary border-bottom pb-2 mb-3">3. Observações, Histórico e Documentos</h5>
+<div class="mb-4">
+    {% if booking.comments %}
+        <div class="list-group mb-3">
+            {% for c in booking.comments | reverse %}
+                <div class="list-group-item bg-light flex-column align-items-start mb-2 rounded border">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1 text-dark fw-bold">👤 {{ c.user.username }}</h6>
+                        <small class="text-muted">📅 {{ c.data_hora }}</small>
+                    </div>
+                    <p class="mb-1 text-secondary mt-1">{{ c.texto }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted small fst-italic mb-3">Nenhuma observação registrada.</p>
+    {% endif %}
+
+    <strong class="d-block mb-2">Ofícios e Documentos Anexados:</strong>
+    {% if booking.documento_path %}
+        {% set docs = booking.documento_path.split(';') %}
+        <div class="list-group">
+            {% for doc in docs %}
+                {% if doc.strip() %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <span class="text-truncate small">
+                            📄 Arquivo Anexado {{ loop.index }}
+                        </span>
+                        <a href="{{ url_for('ver_documento', filename=doc.split('/')[-1]) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-3">Visualizar</a>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <span class="text-muted small">Nenhum documento anexado.</span>
+    {% endif %}
+</div>
+
+                        <!-- 4. Declarações e Termos Oficiais Registrados -->
+                        <h5 class="text-primary border-bottom pb-2 mb-3">4. Declarações e Termos Regimentais Registrados</h5>
+                        <div class="bg-light p-3 rounded border mb-4 small text-secondary">
+                            <p class="text-justify mb-2"><strong>[✓] Ato de Mesa nº 11/2019:</strong> Declaração de ciência quanto às vedações de finalidade econômica, comercialização irregular e propaganda comercial (Artigos 1º, 3º e Anexo II).</p>
+                            <p class="text-justify mb-2"><strong>[✓] Período Eleitoral (Lei Federal nº 9.504/1997):</strong> Declaração de ciência quanto às vedações do uso de bens públicos em benefício pessoal ou partidário (Artigo 73, inciso I).</p>
+                            <p class="text-justify mb-2"><strong>[✓] Responsabilidade Civil e Penal:</strong> Declaração de responsabilidade exclusiva por qualquer conteúdo, dito ou transmitido durante o uso do espaço.</p>
+                            <p class="text-justify mb-2"><strong>[✓] Limite de Horário:</strong> Declaração de ciência de que o horário máximo autorizado para realização de eventos no Palácio 9 de Julho é até as 22h30.</p>
+                            <p class="text-justify mb-2"><strong>[✓] Proibição de Bebidas Alcoólicas:</strong> Declaração de ciência da proibição de consumo de bebidas alcoólicas nas dependências.</p>
+                            <p class="text-justify mb-0"><strong>[✓] Pré-agendamento (Ato de Mesa nº 24/2023):</strong> Confirmação de realização prévia do agendamento com a unidade responsável.</p>
+                        </div>
+
+                        <!-- Botões de Ação Organizados e Sem Duplicidade -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 pt-3 border-top no-print gap-2">
+                            
+                            <!-- Botão Voltar (Sempre visível à esquerda) -->
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm px-4">Voltar ao Painel</a>
+
+                            <!-- Grupo Central/Direita de Ações Conforme o Perfil -->
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                
+                                {# 1. Se for Administrador com alçada para este espaço #}
+                                {% if usuario_pode_gerenciar_espaco(current_user, booking.space_id) %}
+                                    <a href="{{ url_for('editar_solicitacao', booking_id=booking.id) }}" class="btn btn-secondary btn-sm">
+                                        ✏️ Editar / Observações
+                                    </a>
+                                    
+                                    {% if booking.status != 'Reservado' %}
+                                        <a href="{{ url_for('admin_acao', booking_id=booking.id, acao='aprovar') }}" class="btn btn-success btn-sm fw-semibold">
+                                            ✅ Aprovar Reserva
+                                        </a>
+                                    {% endif %}
+
+                                    {% if booking.status != 'Cancelado' %}
+                                        <a href="{{ url_for('admin_acao', booking_id=booking.id, acao='cancelar') }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Deseja realmente cancelar esta reserva?')">
+                                            ❌ Cancelar Reserva
+                                        </a>
+                                    {% endif %}
+
+                                {# 2. Senão, se for o Parlamentar dono do pedido (e não for admin) #}
+                                {% elif booking.user_id == current_user.id %}
+                                    {% if booking.status not in ['Cancelado', 'Solicitação de Cancelamento'] %}
+                                        <a href="{{ url_for('editar_solicitacao', booking_id=booking.id) }}" class="btn btn-secondary btn-sm">
+                                            ✏️ Editar Pedido / Anexos
+                                        </a>
+                                        <a href="{{ url_for('cancelar_solicitacao', booking_id=booking.id) }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Deseja solicitar o cancelamento desta reserva?')">
+                                            📨 Solicitar Cancelamento
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+
+                                <!-- Botão de Impressão padronizado com classe btn-sm -->
+                                <button onclick="window.print()" class="btn btn-primary btn-sm px-4 fw-semibold">
+                                    🖨️ Gerar PDF / Imprimir
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

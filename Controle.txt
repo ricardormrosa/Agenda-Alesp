@@ -1,0 +1,16 @@
+Para acessar o sistema com os usuários que criamos na configuração inicial, você pode utilizar as seguintes credenciais:
+
+Perfil Parlamentar (Solicitante):
+
+Usuário: parlamentar1
+
+Senha: 123
+
+Perfil Administrativo (Setor SGP):
+
+Usuário: admin_sgp
+
+Senha: 123
+
+
+Se por acaso você ainda não rodou a rota de configuração no navegador, basta acessar [http://127.0.0.1:5000/setup_inicial](http://127.0.0.1:5000/setup_inicial) uma vez para que o sistema crie o banco de dados com esses usuários e com todos os espaços oficiais!

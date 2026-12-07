@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alesp | Minhas Solicitações</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 3px solid #0d6efd;
+        }
+        /* Garante que o conteúdo das células e botões nunca quebrem de linha */
+        .table-nowrap td, .table-nowrap th {
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg institutional-header shadow-sm py-2">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold d-flex align-items-center" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='brasao.png') }}" alt="Brasão Alesp" height="45" class="me-3" onerror="this.style.display='none'">
+                <span class="fs-4">ALESP | Painel de Gestão</span>
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="me-3 text-secondary">Utilizador: <strong>{{ current_user.username }}</strong></span>
+
+                {% if current_user.role not in ['admin_sgp', 'admin_comissoes', 'admin_pres', 'admin_decom', 'admin_deco', 'admin_setor', 'admin'] and alertas_parlamentar %}
+                    <span class="badge bg-info text-dark me-3" title="Há novos comentários ou arquivos da administração">
+                        ⚠️: 
+                        {% for b in alertas_parlamentar %}
+                            <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="text-dark fw-bold text-decoration-underline">#{{ b.id }}</a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </span>
+                {% endif %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm me-2">Voltar ao Painel</a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid my-4 px-4">
+        <div class="row justify-content-center">
+            <div class="col-12">
+
+                {% with messages = get_flashed_messages() %}
+                  {% if messages %}
+                    {% for message in messages %}
+                      <div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0 fs-5">Minhas Solicitações de Reserva</h4>
+                        <a href="{{ url_for('solicitar_reserva') }}" class="btn btn-primary btn-sm fw-bold">+ Nova Reserva</a>
+                    </div>
+                    <div class="card-body p-4">
+                        {% if bookings %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle table-nowrap">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Espaço</th>
+                                            <th>Data</th>
+                                            <th>Horário</th>
+                                            <th>Evento</th>
+                                            <th>Status</th>
+                                            <th class="text-center">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for b in bookings %}
+                                            <tr>
+                                                <td><strong>#{{ b.id }}</strong></td>
+                                                <td>{{ b.space.nome }}</td>
+                                                <td>{{ b.data }}</td>
+                                                <td>{{ b.hora_inicio }} - {{ b.hora_fim }}</td>
+                                                <td>{{ b.nome_evento }}</td>
+                                                <td>
+                                                    {% if b.status == 'Pré-reservado' %}
+                                                        <span class="badge bg-warning text-dark">Pré-reservado</span>
+                                                    {% elif b.status == 'Reservado' %}
+                                                        <span class="badge bg-success">Reservado</span>
+                                                    {% elif b.status == 'Solicitação de Cancelamento' %}
+                                                        <span class="badge bg-info text-dark">Aguardando Cancelamento</span>
+                                                    {% else %}
+                                                        <span class="badge bg-danger">Cancelado</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="text-center">
+                                                    <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="btn btn-info btn-sm text-white me-1">Detalhes</a>
+                                                    {% if b.status not in ['Cancelado', 'Solicitação de Cancelamento'] %}
+                                                        <a href="{{ url_for('editar_solicitacao', booking_id=b.id) }}" class="btn btn-secondary btn-sm me-1">Editar</a>
+                                                        <a href="{{ url_for('cancelar_solicitacao', booking_id=b.id) }}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Deseja solicitar o cancelamento desta reserva à administração?')">Cancelar</a>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="text-center py-5">
+                                <p class="text-muted fs-5 mb-3">Você ainda não realizou nenhuma solicitação de reserva.</p>
+                                <a href="{{ url_for('solicitar_reserva') }}" class="btn btn-primary">Criar Primeira Solicitação</a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

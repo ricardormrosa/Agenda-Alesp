@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alesp | Adicionar Observação</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 3px solid #0d6efd;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg institutional-header shadow-sm py-2">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold d-flex align-items-center" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='brasao.png') }}" alt="Brasão Alesp" height="45" class="me-3" onerror="this.style.display='none'">
+                <span class="fs-4">ALESP | Histórico e Observações</span>
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="me-3 text-secondary">Utilizador: <strong>{{ current_user.username }}</strong></span>
+                <a href="{{ url_for('detalhes_reserva', booking_id=booking.id) }}" class="btn btn-outline-secondary btn-sm me-2">Voltar</a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Sair</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white py-3">
+                        <h4 class="mb-0 fs-5">Gerenciar Observações e Anexo (#{{ booking.id }})</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        
+                        <!-- Informações Fixas (Somente Leitura) -->
+                        <div class="alert alert-secondary mb-4">
+                            <p class="mb-1"><strong>Espaço:</strong> {{ booking.space.nome }}</p>
+                            <p class="mb-1"><strong>Evento:</strong> {{ booking.nome_evento }}</p>
+                            <p class="mb-0"><strong>Data e Horário:</strong> {{ booking.data }} das {{ booking.hora_inicio }} às {{ booking.hora_fim }}</p>
+                        </div>
+
+                        <!-- Histórico de Andamento (Comentários anteriores) -->
+                        <h5 class="text-primary border-bottom pb-2 mb-3">Histórico de Andamento</h5>
+                        <div class="mb-4">
+                            {% if booking.comments %}
+                                <div class="list-group">
+                                    {% for c in booking.comments | reverse %}
+                                        <div class="list-group-item list-group-item-action flex-column align-items-start mb-2 rounded border">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <h6 class="mb-1 text-dark fw-bold">👤 {{ c.user.username }}</h6>
+                                                <small class="text-muted">📅 {{ c.data_hora }}</small>
+                                            </div>
+                                            <p class="mb-1 text-secondary mt-2">{{ c.texto }}</p>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="text-muted small fst-italic">Nenhum comentário registrado no histórico até o momento.</p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Formulário para Inserção de Novo Comentário -->
+                        <form method="POST" enctype="multipart/form-data">
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold text-dark">Adicionar Novo Comentário / Observação:</label>
+                                <textarea name="nova_observacao" class="form-control" rows="3" placeholder="Digite aqui uma nova observação ou complemento"></textarea>
+                            </div>
+
+                          <div class="mb-4">
+    <label class="form-label fw-semibold">Documentos Anexados:</label>
+    
+    {% if booking.documento_path %}
+        <div class="mb-3">
+            {% set docs = booking.documento_path.split(';') %}
+            <div class="list-group">
+                {% for doc in docs %}
+                    {% if doc.strip() %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                            <span class="text-truncate me-2 small">
+                                📄 <a href="{{ url_for('ver_documento', filename=doc.split('/')[-1]) }}" target="_blank">Visualizar Arquivo {{ loop.index }}</a>
+                            </span>
+                            <!-- Botão X discreto para excluir este arquivo específico -->
+                            <button type="submit" name="remover_doc_especifico" value="{{ doc }}" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold" title="Remover este documento" onclick="return confirm('Deseja remover este documento?')">
+                                &times;
+                            </button>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        <p class="text-muted small fst-italic mb-2">Nenhum documento anexado até o momento.</p>
+    {% endif %}
+
+    <!-- Campo de upload para adicionar novo arquivo -->
+    <label class="form-label fw-semibold text-secondary small">Adicionar Novo Documento:</label>
+    <input type="file" name="documento" class="form-control">
+    <div class="form-text text-muted small">Você pode enviar novos arquivos mantendo os anteriores coexistindo no registro.</div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+    <a href="{{ url_for('detalhes_reserva', booking_id=booking.id) }}" class="btn btn-secondary px-4">Voltar</a>
+    <button type="submit" class="btn btn-primary px-5 fw-bold">💾 Salvar Alterações e Enviar</button>
+</div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

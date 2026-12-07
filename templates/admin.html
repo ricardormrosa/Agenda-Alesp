@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alesp | Painel Administrativo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 3px solid #0d6efd;
+        }
+        .table th, .table td {
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg institutional-header shadow-sm py-2">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold d-flex align-items-center" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='brasao.png') }}" alt="Brasão Alesp" height="45" class="me-3" onerror="this.style.display='none'">
+                <span class="fs-4">ALESP | Painel Administrativo de Espaços</span>
+            </a>
+            <div class="d-flex align-items-center">
+    <span class="me-3 text-secondary">Admin: <strong>{{ current_user.username }}</strong></span>
+    
+    <!-- Badge de Pendências logo após o nome -->
+{% if pendencias %}
+    <span class="badge bg-info text-dark me-3" title="Existem solicitações aguardando deliberação">
+       ⚠️ {{ pendencias | length }} : 
+        {% for p in pendencias %}
+            <a href="{{ url_for('detalhes_reserva', booking_id=p.id) }}" class="text-dark fw-bold text-decoration-underline">#{{ p.id }}</a>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+    </span>
+{% else %}
+    <span class="badge bg-success me-3">✅ Tudo em dia</span>
+{% endif %}
+
+    <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm me-2">Ver Matriz Geral</a>
+    <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">Sair</a>
+</div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4 mt-4">
+
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert alert-info alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <div class="card shadow-sm border-0 mb-5">
+            <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Gerenciamento de Solicitações de Reserva</h5>
+                <span class="badge bg-primary">Total: {{ bookings|length }} pedidos</span>
+            </div>
+<!-- Insira o formulário de Filtros Avançados aqui em cima -->
+<form method="GET" action="{{ url_for('admin_painel') }}" class="row g-3 mb-4 p-3 bg-light border rounded shadow-sm">
+    <div class="col-md-3">
+        <label for="status" class="form-label fw-bold small">Status</label>
+        <select name="status" id="status" class="form-select form-select-sm">
+            <option value="">Todos os status</option>
+            <option value="Reservado" {% if request.args.get('status') == 'Reservado' %}selected{% endif %}>Reservado</option>
+            <option value="Pré-reservado" {% if request.args.get('status') == 'Pré-reservado' %}selected{% endif %}>Pré-reservado</option>
+            <option value="Solicitação de Cancelamento" {% if request.args.get('status') == 'Solicitação de Cancelamento' %}selected{% endif %}>Solicitação de Cancelamento</option>
+            <option value="Cancelado" {% if request.args.get('status') == 'Cancelado' %}selected{% endif %}>Cancelado</option>
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label for="espaco" class="form-label fw-bold small">Espaço / Sala</label>
+        <select name="espaco" id="espaco" class="form-select form-select-sm">
+            <option value="">Todos os espaços</option>
+            {% for esp in lista_espacos %}
+                <option value="{{ esp.id }}" {% if request.args.get('espaco') == esp.id|string %}selected{% endif %}>{{ esp.nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <label for="data" class="form-label fw-bold small">Data</label>
+        <input type="date" name="data" id="data" class="form-control form-control-sm" value="{{ request.args.get('data', '') }}">
+    </div>
+
+    <div class="col-md-3 d-flex align-items-end gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="{{ url_for('admin_painel') }}" class="btn btn-outline-secondary btn-sm" title="Limpar filtros">Limpar</a>
+    </div>
+</form>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Espaço</th>
+                                <th>Evento</th>
+                                <th>Data</th>
+                                <th>Horário</th>
+                                <th>Responsável</th>
+                                <th>Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in bookings %}
+                            <tr>
+                                <td class="fw-bold">#{{ b.id }}</td>
+                                <td>{{ b.space.nome }}</td>
+                                <td>{{ b.nome_evento }}</td>
+                                <td>{{ b.data }}</td>
+                                <td>{{ b.hora_inicio }} - {{ b.hora_fim }}</td>
+                                <td>{{ b.responsavel }}</td>
+                                <td>
+    {% if b.status == 'Reservado' %}
+        <span class="badge bg-success">Reservado</span>
+    {% elif b.status == 'Pré-reservado' %}
+        <span class="badge bg-warning text-dark">Pré-reservado</span>
+    {% elif b.status == 'Solicitação de Cancelamento' %}
+        <span class="badge bg-info text-dark">Solicitação de Cancelamento</span>
+    {% else %}
+        <span class="badge bg-danger">Cancelado</span>
+    {% endif %}
+</td>
+<td class="text-center">
+    <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="btn btn-outline-primary btn-sm mb-1">Ver Detalhes</a>
+
+    {% if usuario_pode_gerenciar_espaco(current_user, b.space_id) %}
+        {% if b.status not in ['Cancelado', 'Solicitação de Cancelamento'] %}
+            <a href="{{ url_for('editar_solicitacao', booking_id=b.id) }}" class="btn btn-secondary btn-sm mb-1">Editar</a>
+        {% endif %}
+            
+        {% if b.status != 'Reservado' %}
+            <a href="{{ url_for('admin_acao', booking_id=b.id, acao='aprovar') }}" class="btn btn-success btn-sm mb-1">Aprovar</a>
+        {% endif %}
+
+        {% if b.status != 'Cancelado' %}
+            <a href="{{ url_for('admin_acao', booking_id=b.id, acao='cancelar') }}" class="btn btn-outline-danger btn-sm mb-1" onclick="return confirm('Deseja realmente cancelar esta reserva?')">Cancelar</a>
+        {% endif %}
+    
+    {% endif %}
+</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">Nenhuma solicitação registrada no sistema até o momento.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

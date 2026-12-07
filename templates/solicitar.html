@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alesp | Solicitar Reserva</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .institutional-header {
+            background-color: #ffffff;
+            border-bottom: 3px solid #0d6efd;
+        }
+        .text-justify {
+            text-align: justify;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <nav class="navbar navbar-expand-lg institutional-header shadow-sm py-2">
+        <div class="container-fluid">
+            <a class="navbar-brand text-dark fw-bold d-flex align-items-center" href="{{ url_for('dashboard') }}">
+                <img src="{{ url_for('static', filename='brasao.png') }}" alt="Brasão Alesp" height="45" class="me-3" onerror="this.style.display='none'">
+                <span class="fs-4">ALESP | Solicitação de Espaço</span>
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="me-3 text-secondary">Utilizador: <strong>{{ current_user.username }}</strong></span>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary btn-sm">Voltar ao Painel</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                
+                {% with messages = get_flashed_messages() %}
+                  {% if messages %}
+                    {% for message in messages %}
+                      <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                      </div>
+                    {% endfor %}
+                  {% endif %}
+                {% endwith %}
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-dark text-white py-3">
+                        <h4 class="mb-0 fs-5">Formulário de Solicitação de Reserva</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <form method="POST" enctype="multipart/form-data" id="formSolicitacao">
+                            
+                            <h5 class="text-primary border-bottom pb-2 mb-3">1. Informações Básicas do Evento</h5>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Espaço Desejado:</label>
+                                <select name="space_id" id="space_id" class="form-select" required>
+                                    {% for space in spaces %}
+                                        <option value="{{ space.id }}" {% if space.id == space_id_selecionado %}selected{% endif %}>
+                                            {{ space.nome }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">Data do Evento:</label>
+                                    <input type="date" name="data" id="data_evento" class="form-control" value="{{ data_selecionada }}" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">Início:</label>
+                                    <select name="hora_inicio" id="hora_inicio" class="form-select" required>
+                                        {% for h in lista_horarios %}
+                                            <option value="{{ h.split(' - ')[0] }}">{{ h.split(' - ')[0] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label fw-semibold">Término:</label>
+                                    <select name="hora_fim" id="hora_fim" class="form-select" required>
+                                        {% for h in lista_horarios %}
+                                            <option value="{{ h.split(' - ')[1] }}">{{ h.split(' - ')[1] }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="tempo_montagem" class="form-label fw-bold">Tempo de Montagem / Preparação Prévia</label>
+                                    <select class="form-select" id="tempo_montagem" name="tempo_montagem">
+                                    <option value="0">Nenhum (Começa no horário exato)</option>
+                                    <option value="30">30 minutos antes</option>
+                                    <option value="60">1 hora antes</option>
+                                    <option value="120">2 horas antes</option>
+                                    </select>
+                                    <div class="form-text">O espaço será bloqueado para montagem antes do horário de início do evento.</div>
+                                </div>
+                            </div>
+
+                            <!-- Bloco Opcional de Programação (Eventos em Múltiplas Datas) -->
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="usar_programacao" name="usar_programacao"
+                                           onchange="document.getElementById('box_programacao').classList.toggle('d-none', !this.checked);">
+                                    <label class="form-check-label text-dark" for="usar_programacao">
+                                        O evento ocorrerá em mais de uma data? (Programação)
+                                    </label>
+                                </div>
+
+                                <div id="box_programacao" class="card bg-light border-primary mt-2 d-none">
+                                    <div class="card-header bg-primary text-white py-2">
+                                        <span class="fw-semibold small">📅 Configuração da Programação</span>
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <p class="small text-muted mb-3">
+                                            ℹ️ <strong>Local e horário do evento serão mantidos.</strong>
+                                        </p>
+
+                                        <!-- Frequência e Quantidade -->
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold small">Frequência da Programação:</label>
+                                            <div class="row g-2">
+                                                <div class="col-6 col-md-3">
+                                                    <input type="radio" class="btn-check" name="prog_frequencia" id="freq_diario" value="diario" autocomplete="off">
+                                                    <label class="btn btn-outline-primary btn-sm w-100" for="freq_diario">Diário</label>
+                                                </div>
+                                                <div class="col-6 col-md-3">
+                                                    <input type="radio" class="btn-check" name="prog_frequencia" id="freq_semanal" value="semanal" autocomplete="off">
+                                                    <label class="btn btn-outline-primary btn-sm w-100" for="freq_semanal">Semanal</label>
+                                                </div>
+                                                <div class="col-6 col-md-3">
+                                                    <input type="radio" class="btn-check" name="prog_frequencia" id="freq_mensal" value="mensal" autocomplete="off">
+                                                    <label class="btn btn-outline-primary btn-sm w-100" for="freq_mensal">Mensal</label>
+                                                </div>
+                                                <div class="col-6 col-md-3">
+                                                    <input type="radio" class="btn-check" name="prog_frequencia" id="freq_especifica" value="especifica" autocomplete="off">
+                                                    <label class="btn btn-outline-primary btn-sm w-100" for="freq_especifica">Específicas</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Caixa para Frequência Sequencial (Diário/Semanal/Mensal) -->
+                                        <div class="mb-3 d-none" id="box_quantidade_prog">
+                                            <label for="prog_quantidade" id="label_quantidade_prog" class="form-label fw-semibold small">Quantidade de datas:</label>
+                                            <input type="number" id="prog_quantidade" class="form-control form-control-sm" min="2" max="30" value="2">
+                                        </div>
+
+                                        <!-- Caixa para Datas Específicas (Calendário avulso) -->
+                                        <div class="mb-3 d-none" id="box_datas_especificas">
+                                            <label class="form-label fw-semibold small">Adicionar datas específicas:</label>
+                                            <div class="input-group input-group-sm">
+                                                <input type="date" id="input_data_avulsa" class="form-control">
+                                                <button type="button" id="btn_adicionar_avulsa" class="btn btn-outline-primary">+ Adicionar Data</button>
+                                            </div>
+                                            <div class="form-text" style="font-size: 0.75rem;">Você pode escolher dias alternados de semanas diferentes.</div>
+                                        </div>
+
+                                        <!-- Botões de Pré-checagem e Limpeza -->
+                                        <div class="d-flex gap-2 mb-2">
+                                            <button type="button" id="btn_verificar_prog" class="btn btn-primary btn-sm fw-semibold">
+                                                🔍 Verificar Disponibilidade
+                                            </button>
+                                            <button type="button" id="btn_limpar_prog" class="btn btn-outline-secondary btn-sm">
+                                                Limpar
+                                            </button>
+                                        </div>
+
+                                        <div id="prog_feedback" class="small mt-2"></div>
+
+                                        <!-- Lista Prévia de Datas -->
+                                        <div id="prog_lista_container" class="mt-3 d-none">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="fw-semibold small text-dark">Prévia das datas da programação:</span>
+                                                <button type="button" id="btn_remover_ocupadas" class="btn btn-outline-danger btn-sm py-0 px-2 d-none" style="font-size: 0.78rem;">
+                                                    Remover datas ocupadas
+                                                </button>
+                                            </div>
+                                            <ul class="list-group list-group-flush border rounded bg-white" id="prog_lista_datas"></ul>
+                                            <div id="prog_inputs_ocultos"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Nome do Evento:</label>
+                                <input type="text" name="nome_evento" class="form-control" placeholder="Ex: Audiência Pública sobre Segurança" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="num_participantes" class="form-label fw-bold">Nº de participantes previstos</label>
+                                <input type="number" class="form-control" id="num_participantes" name="num_participantes" min="1" placeholder="Ex: 50" required>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Nome do Responsável / Parlamentar:</label>
+                                <input type="text" name="responsavel" class="form-control" placeholder="Ex: Deputado(a) Nome" required>
+                            </div>
+
+                            <h5 class="text-primary border-bottom pb-2 mb-3">2. Serviços Auxiliares Solicitados</h5>
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_hinos" id="s1"><label class="form-check-label" for="s1">Execução de Hinos</label></div>
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_imprensa" id="s2"><label class="form-check-label" for="s2">Cobertura de Imprensa</label></div>
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_fotografia" id="s3"><label class="form-check-label" for="s3">Fotografia Oficial</label></div>
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_audio" id="s4"><label class="form-check-label" for="s4">Gravação de Áudio</label></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_som" id="s5"><label class="form-check-label" for="s5">Serviço de Som/Mesa</label></div>
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_rede_alesp" id="s6"><label class="form-check-label" for="s6">Transmissão Rede Alesp</label></div>
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_transcricao" id="s7"><label class="form-check-label" for="s7">Transcrição de Evento</label></div>
+                                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="serv_cafe" id="s8"><label class="form-check-label" for="s8">Serviço de Água e Café</label></div>
+                                </div>
+                            </div>
+
+                            <h5 class="text-primary border-bottom pb-2 mb-3">3. Observações e Documentação</h5>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Observações Adicionais:</label>
+                                <textarea name="observacoes" class="form-control" rows="3" placeholder="Informações extras para a administração..."></textarea>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">Ofício / Documento de Solicitação (PDF ou Imagem) <span class="text-muted fw-normal">(Opcional)</span>:</label>
+                                <input type="file" name="documento" class="file-control form-control">
+                            </div>
+
+                            <!-- As 6 Declarações Obrigatórias Oficiais -->
+                            <h5 class="text-primary border-bottom pb-2 mb-3">4. Declarações e Termos Obrigatórios</h5>
+                            <div class="mb-4 bg-light p-3 rounded border">
+                                
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="decl_1" id="d1" required>
+                                    <label class="form-check-label small text-justify d-block" for="d1">
+                                        Declaro estar ciente das disposições do Ato de Mesa nº 11/2019 em especial do Capítulo I, artigos 1º e 3º, que veda o uso do espaço para finalidade econômica sem autorização da Mesa e proíbe a comercialização irregular nas formas de compra e venda de produtos de qualquer gênero, estendendo-se a divulgação de publicidade e propaganda comercial nas dependências da Alesp também quanto às disposições do artigo 39, seções IX e X, Capítulo IV do Anexo II do Ato de Mesa nº 11/2019 referente à Autorização de Uso e Responsabilidades anexo.
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="decl_2" id="d2" required>
+                                    <label class="form-check-label small text-justify d-block" for="d2">
+                                        Apenas para solicitações durante o período eleitoral (de 20 de julho do ano em que se realizem eleições até a diplomação dos candidatos eleitos): Declaro estar ciente das disposições da Lei Federal nº 9.504, de 30 de setembro de 1997, cujo artigo 73, inciso I, veda a utilização de bens públicos em benefício pessoal de candidato, de partido político ou coligação, ressalvada a realização de convenção partidária (cf. artigo 8º, § 2º).
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="decl_3" id="d3" required>
+                                    <label class="form-check-label small text-justify d-block" for="d3">
+                                        Declaro, para os devidos fins, ser o único responsável por eventuais penalidades ou danos decorrentes de qualquer conteúdo, dito, exposto ou transmitido durante o uso do espaço cedido.
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="decl_4" id="d4" required>
+                                    <label class="form-check-label small text-justify d-block" for="d4">
+                                        Declaro, para os devidos fins, estar ciente de que o horário máximo autorizado para realização de eventos nos espaços do Palácio 9 de Julho é até as 22h30.
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="decl_5" id="d5" required>
+                                    <label class="form-check-label small text-justify d-block" for="d5">
+                                        Declaro estar ciente de que é proibido o consumo de bebidas alcoólicas em eventos realizados nas dependências do Palácio 9 de Julho.
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="decl_6" id="d6" required>
+                                    <label class="form-check-label small text-justify d-block" for="d6">
+                                        Declaro que realizei o pré-agendamento com a unidade responsável conforme Ato de Mesa n° 24/2023.
+                                    </label>
+                                </div>
+
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary px-4">Cancelar</a>
+                                <button type="submit" class="btn btn-primary px-5 fw-bold">Enviar Solicitação</button>
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+ <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const chkProgramacao = document.getElementById('usar_programacao');
+            const boxProgramacao = document.getElementById('box_programacao');
+            const spaceSelect = document.getElementById('space_id');
+            const dataInput = document.getElementById('data_evento');
+            const inicioSelect = document.getElementById('hora_inicio');
+            const fimSelect = document.getElementById('hora_fim');
+            const montagemSelect = document.getElementById('tempo_montagem');
+
+            const progLocalView = document.getElementById('prog_local_view');
+            const progDataView = document.getElementById('prog_data_view');
+            const progHorarioView = document.getElementById('prog_horario_view');
+
+            const radiosFreq = document.querySelectorAll('input[name="prog_frequencia"]');
+            const boxQtd = document.getElementById('box_quantidade_prog');
+            const boxEsp = document.getElementById('box_datas_especificas');
+            const labelQtd = document.getElementById('label_quantidade_prog');
+            const inputQtd = document.getElementById('prog_quantidade');
+
+            const btnVerificar = document.getElementById('btn_verificar_prog');
+            const btnLimpar = document.getElementById('btn_limpar_prog');
+            const btnRemoverOcupadas = document.getElementById('btn_remover_ocupadas');
+            const feedbackEl = document.getElementById('prog_feedback');
+            const listaContainer = document.getElementById('prog_lista_container');
+            const listaUl = document.getElementById('prog_lista_datas');
+            const inputsOcultos = document.getElementById('prog_inputs_ocultos');
+            const formSolicitacao = document.getElementById('formSolicitacao');
+            const btnAddAvulsa = document.getElementById('btn_adicionar_avulsa');
+
+            let datasVerificadas = [];
+            let datasAvulsasArray = [];
+
+            function atualizarResumoHerdado() {
+                const espacoTexto = spaceSelect.options[spaceSelect.selectedIndex]?.text.trim() || '';
+                progLocalView.value = espacoTexto;
+
+                if (dataInput.value) {
+                    const partes = dataInput.value.split('-');
+                    progDataView.value = partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : dataInput.value;
+                } else {
+                    progDataView.value = '';
+                }
+
+                progHorarioView.value = `${inicioSelect.value} às ${fimSelect.value}`;
+            }
+
+            // Controle unificado da troca de frequências
+            radiosFreq.forEach(radio => {
+                radio.addEventListener('change', function () {
+                    limparListaPrevias(false);
+
+                    if (this.value === 'especifica') {
+                        boxQtd.classList.add('d-none');
+                        boxEsp.classList.remove('d-none');
+                    } else {
+                        boxEsp.classList.add('d-none');
+                        boxQtd.classList.remove('d-none');
+
+                        if (this.value === 'diario') {
+                            labelQtd.textContent = 'Repetir por quantos dias? (2 a 30):';
+                            inputQtd.max = 30;
+                        } else if (this.value === 'semanal') {
+                            labelQtd.textContent = 'Repetir por quantas semanas? (2 a 12):';
+                            inputQtd.max = 12;
+                            if (parseInt(inputQtd.value) > 12) inputQtd.value = 12;
+                        } else if (this.value === 'mensal') {
+                            labelQtd.textContent = 'Repetir por quantos meses? (2 a 12):';
+                            inputQtd.max = 12;
+                            if (parseInt(inputQtd.value) > 12) inputQtd.value = 12;
+                        }
+                    }
+                });
+            });
+
+            // Adicionar data avulsa ao calendário livre
+            if (btnAddAvulsa) {
+                btnAddAvulsa.addEventListener('click', function () {
+                    const inputData = document.getElementById('input_data_avulsa');
+                    const val = inputData.value;
+                    if (!val) return;
+
+                    if (datasAvulsasArray.includes(val)) {
+                        alert('Esta data já foi adicionada.');
+                        return;
+                    }
+                    if (datasAvulsasArray.length >= 30) {
+                        alert('O limite máximo é de 30 datas específicas.');
+                        return;
+                    }
+
+                    datasAvulsasArray.push(val);
+                    datasAvulsasArray.sort();
+                    inputData.value = '';
+                    
+                    feedbackEl.innerHTML = `<span class="text-info fw-semibold">📅 ${datasAvulsasArray.length} data(s) avulsa(s) adicionada(s). Clique em "Verificar Disponibilidade".</span>`;
+                });
+            }
+            
+            function limparListaPrevias(limparRadios = false) {
+                datasVerificadas = [];
+                datasAvulsasArray = [];
+                listaUl.innerHTML = '';
+                inputsOcultos.innerHTML = '';
+                listaContainer.classList.add('d-none');
+                btnRemoverOcupadas.classList.add('d-none');
+                feedbackEl.innerHTML = '';
+
+                if (limparRadios) {
+                    radiosFreq.forEach(r => r.checked = false);
+                    boxQtd.classList.add('d-none');
+                    boxEsp.classList.add('d-none');
+                    inputQtd.value = 2;
+                }
+            }
+
+            chkProgramacao.addEventListener('change', function () {
+                if (this.checked) {
+                    atualizarResumoHerdado();
+                    boxProgramacao.classList.remove('d-none');
+                } else {
+                    boxProgramacao.classList.add('d-none');
+                    limparListaPrevias(true);
+                }
+            });
+
+            [spaceSelect, dataInput, inicioSelect, fimSelect, montagemSelect].forEach(el => {
+                el.addEventListener('change', function () {
+                    atualizarResumoHerdado();
+                    if (datasVerificadas.length > 0) {
+                        limparListaPrevias(false);
+                        feedbackEl.innerHTML = '<span class="text-warning fw-semibold">⚠️ Local, data ou horário alterado. Clique novamente em "Verificar Disponibilidade".</span>';
+                    }
+                });
+            });
+
+            function renderizarListaDatas() {
+                listaUl.innerHTML = '';
+                inputsOcultos.innerHTML = '';
+
+                if (datasVerificadas.length === 0) {
+                    listaContainer.classList.add('d-none');
+                    btnRemoverOcupadas.classList.add('d-none');
+                    return;
+                }
+
+                listaContainer.classList.remove('d-none');
+                let temOcupadas = false;
+                let qtdLivres = 0;
+
+                datasVerificadas.forEach((item, index) => {
+                    if (!item.disponivel) temOcupadas = true;
+                    else qtdLivres++;
+
+                    const li = document.createElement('li');
+                    li.className = 'list-group-item d-flex justify-content-between align-items-center py-2 px-3 small';
+
+                    const badgeStatus = item.disponivel
+                        ? '<span class="badge bg-success ms-2">Livre</span>'
+                        : `<span class="badge bg-danger ms-2" title="${item.motivo}">Ocupado</span>`;
+
+                    li.innerHTML = `
+                        <div>
+                            <strong>${item.data_br}</strong> <span class="text-muted">(${item.dia_semana})</span>
+                            ${badgeStatus}
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-index="${index}" title="Remover esta data">
+                            Remover
+                        </button>
+                    `;
+
+                    li.querySelector('button').addEventListener('click', function () {
+                        datasVerificadas.splice(index, 1);
+                        renderizarListaDatas();
+                    });
+
+                    listaUl.appendChild(li);
+
+                    if (item.disponivel) {
+                        const hidden = document.createElement('input');
+                        hidden.type = 'hidden';
+                        hidden.name = 'datas_programacao[]';
+                        hidden.value = item.data_iso;
+                        inputsOcultos.appendChild(hidden);
+                    }
+                });
+
+                btnRemoverOcupadas.classList.toggle('d-none', !temOcupadas);
+
+                if (temOcupadas) {
+                    feedbackEl.innerHTML = '<span class="text-danger fw-semibold">⚠️ Existem datas ocupadas na prévia. Remova as datas em conflito para prosseguir.</span>';
+                } else if (qtdLivres < 1 && datasAvulsasArray.length === 0) {
+                    feedbackEl.innerHTML = '<span class="text-warning fw-semibold">⚠️ Mantenha pelo menos 1 data livre para prosseguir.</span>';
+                } else {
+                    feedbackEl.innerHTML = `<span class="text-success fw-semibold">✅ Todas as ${qtdLivres} datas estão livres! Pode concluir o preenchimento e enviar o pedido.</span>`;
+                }
+            }
+
+            btnRemoverOcupadas.addEventListener('click', function () {
+                datasVerificadas = datasVerificadas.filter(item => item.disponivel);
+                renderizarListaDatas();
+            });
+
+            btnLimpar.addEventListener('click', function () {
+                limparListaPrevias(true);
+            });
+
+            btnVerificar.addEventListener('click', async function () {
+                const freqSelecionada = document.querySelector('input[name="prog_frequencia"]:checked');
+                const qtd = parseInt(inputQtd.value, 10);
+
+                if (!freqSelecionada) {
+                    feedbackEl.innerHTML = '<span class="text-danger fw-semibold">Selecione a frequência (Diário, Semanal, Mensal ou Específicas).</span>';
+                    return;
+                }
+
+                // Validações específicas por tipo
+                if (freqSelecionada.value === 'especifica') {
+                    if (datasAvulsasArray.length === 0) {
+                        feedbackEl.innerHTML = '<span class="text-danger fw-semibold">Adicione pelo menos uma data específica no calendário.</span>';
+                        return;
+                    }
+                } else {
+                    const maxVal = freqSelecionada.value === 'diario' ? 30 : 12;
+                    if (isNaN(qtd) || qtd < 2 || qtd > maxVal) {
+                        feedbackEl.innerHTML = `<span class="text-danger fw-semibold">Informe uma quantidade entre 2 e ${maxVal} para esta frequência.</span>`;
+                        return;
+                    }
+                }
+
+                if (fimSelect.value <= inicioSelect.value) {
+                    feedbackEl.innerHTML = '<span class="text-danger fw-semibold">O horário de término deve ser posterior ao horário de início.</span>';
+                    return;
+                }
+
+                btnVerificar.disabled = true;
+                feedbackEl.innerHTML = '<span class="text-primary">Verificando disponibilidade na agenda...</span>';
+
+                try {
+                    const resp = await fetch('{{ url_for("verificar_programacao") }}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            space_id: spaceSelect.value,
+                            data: dataInput.value,
+                            hora_inicio: inicioSelect.value,
+                            hora_fim: fimSelect.value,
+                            tempo_montagem: montagemSelect.value,
+                            frequencia: freqSelecionada.value,
+                            quantidade: qtd,
+                            datas_avulsas: datasAvulsasArray
+                        })
+                    });
+
+                    const json = await resp.json();
+                    if (!resp.ok) {
+                        feedbackEl.innerHTML = `<span class="text-danger fw-semibold">${json.erro || 'Erro ao verificar datas.'}</span>`;
+                    } else {
+                        datasVerificadas = json.datas || [];
+                        renderizarListaDatas();
+                    }
+                } catch (e) {
+                    feedbackEl.innerHTML = '<span class="text-danger fw-semibold">Erro de comunicação ao verificar disponibilidade.</span>';
+                } finally {
+                    btnVerificar.disabled = false;
+                }
+            });
+
+            formSolicitacao.addEventListener('submit', function (e) {
+                if (chkProgramacao.checked) {
+                    const temOcupadas = datasVerificadas.some(d => !d.disponivel);
+                    const livres = datasVerificadas.filter(d => d.disponivel);
+
+                    if (datasVerificadas.length === 0) {
+                        e.preventDefault();
+                        feedbackEl.innerHTML = '<span class="text-danger fw-semibold">⚠️ Clique em "Verificar Disponibilidade" antes de enviar a solicitação.</span>';
+                        boxProgramacao.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } else if (temOcupadas) {
+                        e.preventDefault();
+                        feedbackEl.innerHTML = '<span class="text-danger fw-semibold">⚠️ Remova as datas ocupadas da lista antes de enviar a solicitação.</span>';
+                        boxProgramacao.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
