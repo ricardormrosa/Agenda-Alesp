@@ -736,17 +736,20 @@ def admin_acao(booking_id, acao):
     flash('⚠️ Seu setor não possui permissão para gerenciar reservas deste espaço.')
     return redirect(url_for('admin_painel'))
 
-  if acao == 'aprovar':
+ if acao == 'aprovar':
     booking.status = 'Reservado'
+    booking.alerta_admin = False
     flash(f'✅ Reserva do evento "{booking.nome_evento}" aprovada com sucesso!')
   elif acao == 'cancelar':
     booking.status = 'Cancelado'
+    booking.alerta_admin = False
     flash(f'❌ Cancelamento da reserva "{booking.nome_evento}" confirmado.')
   elif acao == 'rejeitar_cancelamento':
     booking.status = 'Pré-reservado'
     flash(f'🔄 Pedido de cancelamento rejeitado. A reserva do evento'f' "{booking.nome_evento}" continua ativa.')
   elif acao == 'retornar':
     booking.status = 'Pré-reservado'
+    booking.alerta_admin = False
     flash(f'🔄 A solicitação "{booking.nome_evento}" retornou para Pré-reservado.')
 
   db.session.commit()
@@ -784,18 +787,19 @@ def admin_painel():
     # As pendências filtram solicitações abertas OU com novas mensagens do parlamentar
     todas_solicitacoes = Booking.query.order_by(Booking.id.desc()).all()
     pendencias = []
+    ids_adicionados = set()
+
     for b in todas_solicitacoes:
+        if b.id in ids_adicionados:
+            continue
         if usuario_pode_gerenciar_espaco(current_user, b.space_id):
             status_lower = (b.status or '').strip().lower()
             is_pre = 'pré' in status_lower or 'pre' in status_lower
             is_solicitacao_canc = 'solicitação de cancelamento' in status_lower or 'solicitacao de cancelamento' in status_lower
-            
+
             if is_pre or is_solicitacao_canc or getattr(b, 'alerta_admin', False):
                 pendencias.append(b)
-            
-            # Se for pendente E o usuário puder gerenciar este espaço específico
-            if (is_pre or is_solicitacao_canc) and usuario_pode_gerenciar_espaco(current_user, b.space_id):
-                pendencias.append(b)
+                ids_adicionados.add(b.id)
 
     return render_template('admin.html', bookings=bookings, pendencias=pendencias, lista_espacos=lista_espacos)
 
