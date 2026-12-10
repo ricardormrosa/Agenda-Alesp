@@ -63,6 +63,7 @@ class Booking(db.Model):
   tempo_montagem = db.Column(db.Integer, default=0)
   observacoes = db.Column(db.Text, nullable=True)
   alerta_parlamentar = db.Column(db.Boolean, default=False)
+  alerta_admin = db.Column(db.Boolean, default=False)
   documento_path = db.Column(db.String(300), nullable=True)
   status = db.Column(
       db.String(50), nullable=False, default='Pré-reservado'
@@ -214,6 +215,15 @@ def detalhes_reserva(booking_id):
 
   return render_template('detalhes.html', booking=booking)
 
+  # Desliga o alerta automaticamente quando o parlamentar dono abre os detalhes
+  if is_owner and booking.alerta_parlamentar:
+    booking.alerta_parlamentar = False
+    db.session.commit()
+
+  # Desliga o alerta do admin quando um gestor deste espaço abre os detalhes
+  if is_admin and usuario_pode_gerenciar_espaco(current_user, booking.space_id) and booking.alerta_admin:
+    booking.alerta_admin = False
+    db.session.commit()
 
 def gerar_lista_horarios():
   lista = []
@@ -672,12 +682,16 @@ def editar_solicitacao(booking_id):
     if houve_novidade and booking.user_id != current_user.id:
       booking.alerta_parlamentar = True
 
+    # Ativa o alerta para o admin se o próprio parlamentar adicionou comentário ou arquivo
+    if houve_novidade and booking.user_id == current_user.id:
+      booking.alerta_admin = True
+
     db.session.commit()
     flash('✅ Alterações salvas com sucesso!')
     
     if is_admin:
       return redirect(url_for('detalhes_reserva', booking_id=booking.id))
-      return redirect(url_for('minhas_solicitacoes'))
+    return redirect(url_for('minhas_solicitacoes'))
 
   return render_template('editar_solicitacao.html', booking=booking)
 
@@ -730,10 +744,10 @@ def admin_acao(booking_id, acao):
     flash(f'❌ Cancelamento da reserva "{booking.nome_evento}" confirmado.')
   elif acao == 'rejeitar_cancelamento':
     booking.status = 'Pré-reservado'
-    flash(
-        f'🔄 Pedido de cancelamento rejeitado. A reserva do evento'
-        f' "{booking.nome_evento}" continua ativa.'
-    )
+    flash(f'🔄 Pedido de cancelamento rejeitado. A reserva do evento'f' "{booking.nome_evento}" continua ativa.')
+  elif acao == 'retornar':
+    booking.status = 'Pré-reservado'
+    flash(f'🔄 A solicitação "{booking.nome_evento}" retornou para Pré-reservado.')
 
   db.session.commit()
   return redirect(url_for('admin_painel'))
@@ -767,14 +781,17 @@ def admin_painel():
     # Busca todos os espaços cadastrados no banco para preencher a lista suspensa
     lista_espacos = Space.query.all()
 
-    # As pendências agora filtram apenas os espaços que ESTE perfil pode gerenciar
+    # As pendências filtram solicitações abertas OU com novas mensagens do parlamentar
     todas_solicitacoes = Booking.query.order_by(Booking.id.desc()).all()
     pendencias = []
     for b in todas_solicitacoes:
-        if b.status:
-            status_lower = b.status.strip().lower()
+        if usuario_pode_gerenciar_espaco(current_user, b.space_id):
+            status_lower = (b.status or '').strip().lower()
             is_pre = 'pré' in status_lower or 'pre' in status_lower
             is_solicitacao_canc = 'solicitação de cancelamento' in status_lower or 'solicitacao de cancelamento' in status_lower
+            
+            if is_pre or is_solicitacao_canc or getattr(b, 'alerta_admin', False):
+                pendencias.append(b)
             
             # Se for pendente E o usuário puder gerenciar este espaço específico
             if (is_pre or is_solicitacao_canc) and usuario_pode_gerenciar_espaco(current_user, b.space_id):

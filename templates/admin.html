@@ -130,21 +130,26 @@
     {% endif %}
 </td>
 <td class="text-center">
-    <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="btn btn-outline-primary btn-sm mb-1">Ver Detalhes</a>
+    <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="btn btn-outline-primary btn-sm mb-1 position-relative">
+        Ver Detalhes
+        {% if b.alerta_admin %}
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" title="Nova interação do parlamentar">
+                Novo!
+            </span>
+        {% endif %}
+    </a>
 
     {% if usuario_pode_gerenciar_espaco(current_user, b.space_id) %}
         {% if b.status not in ['Cancelado', 'Solicitação de Cancelamento'] %}
             <a href="{{ url_for('editar_solicitacao', booking_id=b.id) }}" class="btn btn-secondary btn-sm mb-1">Editar</a>
         {% endif %}
             
-        {% if b.status != 'Reservado' %}
-            <a href="{{ url_for('admin_acao', booking_id=b.id, acao='aprovar') }}" class="btn btn-success btn-sm mb-1">Aprovar</a>
-        {% endif %}
-
-        {% if b.status != 'Cancelado' %}
+        {% if b.status in ['Pré-reservado', 'Solicitação de Cancelamento'] %}
+            <a href="{{ url_for('admin_acao', booking_id=b.id, acao='aprovar') }}" class="btn btn-success btn-sm mb-1">Reservar</a>
             <a href="{{ url_for('admin_acao', booking_id=b.id, acao='cancelar') }}" class="btn btn-outline-danger btn-sm mb-1" onclick="return confirm('Deseja realmente cancelar esta reserva?')">Cancelar</a>
+        {% elif b.status in ['Reservado', 'Cancelado'] %}
+            <a href="{{ url_for('admin_acao', booking_id=b.id, acao='retornar') }}" class="btn btn-outline-warning text-dark btn-sm mb-1" onclick="return confirm('Deseja retornar esta solicitação para Pré-reservado?')">Retornar</a>
         {% endif %}
-    
     {% endif %}
 </td>
                             </tr>
