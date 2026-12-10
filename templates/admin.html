@@ -130,14 +130,7 @@
     {% endif %}
 </td>
 <td class="text-center">
-    <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="btn btn-outline-primary btn-sm mb-1 position-relative">
-        Ver Detalhes
-        {% if b.alerta_admin %}
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" title="Nova interação do parlamentar">
-                Novo!
-            </span>
-        {% endif %}
-    </a>
+    <a href="{{ url_for('detalhes_reserva', booking_id=b.id) }}" class="btn btn-outline-primary btn-sm mb-1">Ver Detalhes</a>
 
     {% if usuario_pode_gerenciar_espaco(current_user, b.space_id) %}
         {% if b.status not in ['Cancelado', 'Solicitação de Cancelamento'] %}
@@ -151,8 +144,7 @@
             <a href="{{ url_for('admin_acao', booking_id=b.id, acao='retornar') }}" class="btn btn-outline-warning text-dark btn-sm mb-1" onclick="return confirm('Deseja retornar esta solicitação para Pré-reservado?')">Retornar</a>
         {% endif %}
     {% endif %}
-</td>
-                            </tr>
+</td>                            </tr>
                             {% else %}
                             <tr>
                                 <td colspan="8" class="text-center py-4 text-muted">Nenhuma solicitação registrada no sistema até o momento.</td>
