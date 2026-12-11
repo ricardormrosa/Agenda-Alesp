@@ -213,17 +213,12 @@ def detalhes_reserva(booking_id):
     booking.alerta_parlamentar = False
     db.session.commit()
 
-  return render_template('detalhes.html', booking=booking)
-
-  # Desliga o alerta automaticamente quando o parlamentar dono abre os detalhes
-  if is_owner and booking.alerta_parlamentar:
-    booking.alerta_parlamentar = False
-    db.session.commit()
-
   # Desliga o alerta do admin quando um gestor deste espaço abre os detalhes
   if is_admin and usuario_pode_gerenciar_espaco(current_user, booking.space_id) and booking.alerta_admin:
     booking.alerta_admin = False
     db.session.commit()
+
+  return render_template('detalhes.html', booking=booking)
 
 def gerar_lista_horarios():
   lista = []
@@ -736,7 +731,7 @@ def admin_acao(booking_id, acao):
     flash('⚠️ Seu setor não possui permissão para gerenciar reservas deste espaço.')
     return redirect(url_for('admin_painel'))
 
- if acao == 'aprovar':
+  if acao == 'aprovar':
     booking.status = 'Reservado'
     booking.alerta_admin = False
     flash(f'✅ Reserva do evento "{booking.nome_evento}" aprovada com sucesso!')
